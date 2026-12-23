@@ -17,7 +17,11 @@ else {
   }   // node render.mjs full audio — тек дыбысын қайта жинау
   const S = SFX.filter(s => s[0] < DUR), inp = ['-i', 'media/voice.wav'], fl = ['[1:a]highpass=f=85,afftdn=nr=8:nf=-38,equalizer=f=300:t=q:w=1:g=-2,equalizer=f=3000:t=q:w=1.1:g=4,speechnorm=e=6:r=0.0005:l=1,acompressor=threshold=-20dB:ratio=3.5:attack=5:release=90:makeup=2,loudnorm=I=-12:TP=-1.5:LRA=5,aresample=48000[v]'];
   S.forEach(([t, name, v], i) => { inp.push('-i', `a/sfx/${name}.wav`); fl.push(`[${i + 2}:a]aresample=48000,volume=${(v * .5).toFixed(3)},adelay=${Math.max(0, Math.round(t * 1000))}:all=1[s${i}]`); });
-  fl.push(`[v]${S.map((_, i) => `[s${i}]`).join('')}amix=inputs=${S.length + 1}:normalize=0:duration=first,alimiter=limit=.89:level=0[a]`);
+  // Музыка: media/music.wav|mp3 болса — дауыс астына ақырын, дауыс шыққанда өзі басылады
+  const mu = ['media/music.wav', 'media/music.mp3'].find(f => fs.existsSync(f));
+  if (mu) { inp.push('-stream_loop', '-1', '-i', mu); fl[0] = fl[0].replace('[v]', ',asplit[v][key]');
+    fl.push(`[${S.length + 2}:a]atrim=0:${DUR},loudnorm=I=${process.env.MUSIC || -19.5}:TP=-3,aresample=48000,bass=g=-3:f=110,treble=g=6:f=5000,equalizer=f=2500:t=q:w=.8:g=-3,afade=t=out:st=${DUR - 1}:d=1[m0];[key]apad,atrim=0:${DUR}[k];[m0][k]sidechaincompress=threshold=.05:ratio=2.5:attack=25:release=280[mu]`); }
+  fl.push(`[v]${mu ? '[mu]' : ''}${S.map((_, i) => `[s${i}]`).join('')}amix=inputs=${S.length + (mu ? 2 : 1)}:normalize=0:duration=first,alimiter=limit=.89:level=0[a]`);
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', FPS, '-i', 'frames/f%05d.jpg', ...inp, '-filter_complex', fl.join(';'), '-map', '0:v', '-map', '[a]', '-vf', 'scale=out_range=tv,format=yuv420p',
     '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-c:a', 'aac', '-b:a', '192k', '-t', DUR, '-movflags', '+faststart', 'out/video.mp4'], { stdio: 'inherit' });
   console.log('Дайын: out/video.mp4');
