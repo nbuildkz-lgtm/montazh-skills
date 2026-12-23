@@ -8,7 +8,7 @@ SUDO=""; [ "$(id -u)" != "0" ] && SUDO="sudo"
 
 # 1. ffmpeg, шрифты, утилиты
 $SUDO apt-get update -y
-$SUDO apt-get install -y ffmpeg wget unzip fonts-dejavu fonts-liberation
+$SUDO apt-get install -y ffmpeg wget unzip fonts-dejavu fonts-liberation libegl1 libgles2
 
 # 2. Google Chrome — все скиллы ищут его по пути /usr/bin/google-chrome
 if [ ! -x /usr/bin/google-chrome ]; then
