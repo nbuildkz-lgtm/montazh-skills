@@ -13,7 +13,19 @@ def cut():
     v += ''.join(f'[v{i}][a{i}]' for i in range(len(KEEP))) + f'concat=n={len(KEEP)}:v=1:a=1[v][a]'
     for d in ('raw', 'bg', 'man'):
         shutil.rmtree(f'media/{d}', ignore_errors=True); os.makedirs(f'media/{d}')
-    subprocess.run(['ffmpeg','-v','error','-y','-i',C['input'],'-filter_complex',v,'-map','[v]','-q:v','2','-start_number','0','media/raw/%05d.jpg','-map','[a]','-ar','48000','media/voice.wav'], check=True)
+    subprocess.run(['ffmpeg','-v','error','-y','-i',C['input'],'-filter_complex',v,'-map','[v]','-q:v','2','-start_number','0','media/raw/%05d.jpg','-map','[a]','-ar','48000','media/voice_raw.wav'], check=True)
+
+def level():
+    # Әр бөліктің даусын бір деңгейге теңестіру (-16 LUFS): әр жерде әр түрлі жазылған дауыс жоғалмасын
+    import re
+    t, f = 0, ''
+    for i, (a, b) in enumerate(KEEP):
+        d = b-a
+        r = subprocess.run(['ffmpeg','-hide_banner','-ss',str(t),'-t',str(d),'-i','media/voice_raw.wav','-af','ebur128','-f','null','-'], capture_output=True, text=True).stderr
+        I = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', r)[-1]); g = max(-12, min(16, -16-I)); print(f'дауыс {i+1}: {I} LUFS, {g:+.1f} дБ')
+        f += f'[0:a]atrim={t}:{t+d},asetpts=PTS-STARTPTS,volume={g}dB[a{i}];'; t += d
+    f += ''.join(f'[a{i}]' for i in range(len(KEEP))) + f'concat=n={len(KEEP)}:v=0:a=1,alimiter=limit=.95:level=0'
+    subprocess.run(['ffmpeg','-v','error','-y','-i','media/voice_raw.wav','-filter_complex',f,'-c:a','pcm_f32le','-ar','48000','media/voice.wav'], check=True)
 
 def grade(img, back, lift=1.0):
     x = img.astype(np.float32)/255
@@ -81,7 +93,8 @@ def shot(job):
     return tr
 
 if __name__ == '__main__':
-    if 'nocut' not in sys.argv: cut()          # nocut — тек түс/маска өзгерсе
+    if 'audio' in sys.argv: level(); sys.exit()   # тек дауыс
+    if 'nocut' not in sys.argv: cut(); level()          # nocut — тек түс/маска өзгерсе
     N = len(glob.glob('media/raw/*.jpg')); jobs = []
     ends = [round(s['from']*FPS) for s in C['shots'][1:]] + [N]
     for s, e in zip(C['shots'], ends):

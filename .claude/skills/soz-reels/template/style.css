@@ -17,3 +17,4 @@
 .measure div{height:5px;background:linear-gradient(90deg,#fff,#4b8dff);position:relative}.measure div:before,.measure div:after{content:'';position:absolute;top:-20px;height:45px;width:5px;background:#fff}.measure div:after{right:0;background:#4b8dff}.measure span{display:block;text-align:center;margin-top:22px;font-weight:300;font-size:52px;letter-spacing:-.035em;text-shadow:0 2px 16px #0009}
 .pay{width:900px}.pay .bar{height:92px;display:flex;gap:10px}.pay .bar div{border-radius:22px;background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.3);overflow:hidden;position:relative}.pay .bar div b{position:absolute;inset:0;transform-origin:left;background:linear-gradient(100deg,#bfe1ff,#3b7bef)}
 .pay .lb{display:flex;justify-content:space-between;font-size:40px;letter-spacing:-.03em;margin-top:20px;text-shadow:0 2px 14px #0008}
+#flash{position:absolute;inset:0;background:#dff0ff;opacity:0}
